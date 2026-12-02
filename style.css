@@ -1,0 +1,91 @@
+:root{--g:#0b5d3b;--g2:#0f7a4a;--gold:#e8b931;--bg:#f4f7f2;--ink:#12251c;--mut:#5d6f65;--line:#d9e3dc;--red:#c4452d;--r:14px}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font:15px/1.5 'DM Sans',sans-serif;color:var(--ink);background:var(--bg);-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.brand,.price{font-family:'Bricolage Grotesque',sans-serif}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:.55rem 1rem;background:var(--g);color:#fff;font-weight:700;transition:transform .15s,background .15s}
+button:hover{background:var(--g2);transform:translateY(-1px)}button:active{transform:scale(.97)}
+button.ghost{background:#fff;color:var(--g);border:1.5px solid var(--g)}button:disabled{background:#b8c4bc;cursor:not-allowed;transform:none}
+input,select{font:inherit;font-size:16px;padding:.6rem .85rem;border:1.5px solid var(--line);border-radius:11px;background:#fff;width:100%}
+
+/* Header & Nav */
+.top{position:sticky;top:0;z-index:20;display:flex;gap:.75rem;align-items:center;padding:.75rem 5vw;background:var(--g);color:#fff;box-shadow:0 4px 18px #073b2526}
+.brand{color:#fff;text-decoration:none;font-size:1.3rem;font-weight:800;display:flex;flex-direction:column;line-height:1.1;flex-shrink:0}.brand small{font:500 .7rem 'DM Sans';opacity:.82}
+nav{display:flex;gap:.35rem;flex:1;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{background:transparent;color:#e3f1e8;box-shadow:none;white-space:nowrap;padding:.45rem .8rem;font-size:.9rem}
+nav button.on{background:#fff;color:var(--g)}
+#cartBtn{background:var(--gold);color:var(--ink);white-space:nowrap;padding:.5rem .85rem;flex-shrink:0}
+#cartBtn b{background:var(--ink);color:#fff;border-radius:99px;padding:.05rem .5rem;margin-left:.3rem;font-size:.82rem}
+
+/* Hero */
+.hero{background:linear-gradient(165deg,var(--g),#08472d);color:#fff;padding:2rem 5vw 0;overflow:hidden}
+.hero h1{font-size:clamp(1.65rem,4.5vw,3.3rem);line-height:1.1;font-weight:800;max-width:20ch;animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.hero p{max-width:52ch;margin:.85rem 0 1.4rem;color:#cfe6d8;font-size:.96rem;animation:rise .8s .15s cubic-bezier(.2,.8,.2,1) both}
+.belt{border-top:1px solid #ffffff2b;padding:.7rem 0;white-space:nowrap;overflow:hidden}
+.belt span{display:inline-block;animation:belt 40s linear infinite;color:var(--gold);font:700 1rem 'Bricolage Grotesque'}
+@keyframes belt{to{transform:translateX(-50%)}}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+
+/* Main & Filter */
+main{padding:1.6rem 5vw calc(4.5rem + env(safe-area-inset-bottom));max-width:1200px;margin:auto}
+h2{font-size:1.45rem;margin-bottom:.9rem}
+.bar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.65rem;margin-bottom:1.25rem}
+
+/* Grid & Kartu Produk + Foto */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:.85rem;display:flex;flex-direction:column;gap:.45rem;box-shadow:0 4px 14px #12251c08;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 24px #12251c12}
+.thumb{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#e8f0eb;display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .tag{position:absolute;top:.55rem;right:.55rem;box-shadow:0 2px 8px #0002}
+.card .em{font-size:2.4rem}
+.card h3{font-size:1.05rem;line-height:1.25}.card small,.mut{color:var(--mut);font-size:.83rem;line-height:1.35}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:.15rem .55rem;border-radius:99px;background:#e4efe8;color:var(--g)}
+.tag.org{background:#fbf0c8;color:#7a5a00}.tag.po{background:#e3ecfb;color:#1d4e9e}.tag.habis,.tag.Batal{background:#f8dcd5;color:var(--red)}
+.tag.Menunggu{background:#fbf0c8;color:#7a5a00}.tag.Dibayar{background:#e3ecfb;color:#1d4e9e}.tag.Diambil{background:#d5efdf;color:var(--g)}
+.foot{display:flex;gap:.5rem;align-items:center;justify-content:space-between;margin-top:auto;padding-top:.35rem}
+.price{font-size:1.18rem;font-weight:800;color:var(--ink)}
+.meter{height:6px;background:var(--line);border-radius:9px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--g2);transition:width .6s}.meter.low i{background:var(--red)}
+.row{display:flex;gap:.6rem;align-items:center;justify-content:space-between}
+
+/* KPI, Dashboard & Tabel */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.2rem}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:.95rem}.kpi b{font:800 1.65rem 'Bricolage Grotesque';display:block;color:var(--g)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1rem}
+.hb{display:grid;grid-template-columns:1fr 2fr auto;gap:.6rem;align-items:center;margin:.45rem 0;font-size:.88rem}
+.hb div{height:12px;background:var(--line);border-radius:9px;overflow:hidden}.hb i{display:block;height:100%;background:var(--g2);width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--r);overflow:hidden}.tbl th,.tbl td{padding:.55rem .65rem;border-bottom:1px solid var(--line);text-align:left;font-size:.88rem}.tbl input,.tbl select{padding:.35rem .5rem;font-size:.9rem}
+.wrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line)}.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.65rem;margin:1rem 0}
+
+/* Drawer Keranjang & Toast */
+.dr{position:fixed;top:0;right:0;height:100dvh;width:min(420px,100%);background:#fff;z-index:40;padding:1.2rem 1.2rem calc(2rem + env(safe-area-inset-bottom));overflow:auto;transform:translateX(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;gap:.7rem}
+.dr.on{transform:none}#scrim{position:fixed;inset:0;background:#0008;opacity:0;pointer-events:none;transition:.3s;z-index:30}#scrim.on{opacity:1;pointer-events:auto}
+.item{display:grid;grid-template-columns:1fr auto;gap:.4rem;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--line)}.qty{display:flex;gap:.35rem}.qty button{padding:.25rem .7rem}
+#toast{position:fixed;bottom:calc(1.2rem + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,140px);background:var(--ink);color:#fff;padding:.7rem 1.2rem;border-radius:12px;z-index:60;transition:transform .35s cubic-bezier(.2,.8,.2,1);max-width:92vw;text-align:center}#toast.on{transform:translate(-50%,0)}#toast.err{background:var(--red)}
+.empty{padding:2rem;text-align:center;color:var(--mut);background:#fff;border:1.5px dashed var(--line);border-radius:var(--r)}
+
+/* Responsive Mobile (HP) */
+@media(max-width:640px){
+  .top{flex-wrap:wrap;padding:.65rem 4vw;gap:.55rem}
+  .brand{font-size:1.2rem}
+  #cartBtn{margin-left:auto;padding:.45rem .8rem;font-size:.9rem}
+  nav{order:3;flex-basis:100%;padding-top:.2rem;border-top:1px solid #ffffff22}
+  nav button{padding:.42rem .75rem;font-size:.86rem}
+  .hero{padding:1.35rem 4vw 0}
+  .hero h1{font-size:1.65rem;max-width:100%}
+  .hero p{font-size:.9rem;margin:.6rem 0 1rem}
+  main{padding:1.2rem 4vw calc(5rem + env(safe-area-inset-bottom))}
+  .bar{grid-template-columns:1fr;gap:.55rem}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+  .card{padding:.65rem;border-radius:13px;gap:.35rem}
+  .thumb{border-radius:9px}
+  .card h3{font-size:.95rem}
+  .card small{font-size:.77rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .foot{flex-direction:column;align-items:stretch;gap:.4rem}
+  .foot button{width:100%;padding:.45rem .6rem;font-size:.85rem}
+  .price{font-size:1.05rem}
+}
+@media(max-width:360px){
+  .grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
