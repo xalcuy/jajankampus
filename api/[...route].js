@@ -23,11 +23,32 @@ const getPool = () => {
 
 const q = async (sql, params = []) => (await getPool().query(sql, params)).rows;
 
+let hasGambarCol = null;
+async function ensureGambarCol() {
+  if (hasGambarCol !== null) return hasGambarCol;
+  const rows = await q(
+    `SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='produk' AND column_name='gambar'`
+  );
+  hasGambarCol = rows.length > 0;
+  return hasGambarCol;
+}
+
+function parseRoute(req) {
+  const qs = req.query || {};
+  const fromQuery = typeof qs.route === 'string' ? qs.route : Array.isArray(qs.route) ? qs.route.join('/') : '';
+  const rawPath = (req.url || '').split('?')[0];
+  let clean = rawPath.replace(/^\/api\/?/, '').replace(/\/$/, '');
+  if ((!clean || clean === '[...route]') && fromQuery) {
+    clean = fromQuery.replace(/^\/+|\/+$/g, '');
+  }
+  const parts = clean.split('/').filter(Boolean);
+  return { p: parts[0] || '', id: parts[1] || '' };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   const m = req.method;
-  const pathname = (req.url || '').split('?')[0].replace(/^\/api\/?/, '').replace(/\/$/, '');
-  const [p, id] = pathname.split('/');
+  const { p, id } = parseRoute(req);
   const qs = req.query || {};
   let b = req.body || {};
   if (typeof b === 'string') {
@@ -61,19 +82,30 @@ module.exports = async (req, res) => {
 
     if (m === 'POST' && p === 'produk') {
       admin();
-      await q(
-        `INSERT INTO produk(nama_produk,deskripsi_produk,harga,stok,status_produk,id_penjual,id_kategori)
-         VALUES($1,$2,$3,$4,$5,$6,$7)`,
-        [b.nama_produk, b.deskripsi_produk || '-', +b.harga, +b.stok, b.status_produk, +b.id_penjual, +b.id_kategori]
-      );
+      const canImg = await ensureGambarCol();
+      if (canImg) {
+        await q(
+          `INSERT INTO produk(nama_produk,deskripsi_produk,harga,stok,status_produk,gambar,id_penjual,id_kategori)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [b.nama_produk, b.deskripsi_produk || '-', +b.harga, +b.stok, b.status_produk, b.gambar || null, +b.id_penjual, +b.id_kategori]
+        );
+      } else {
+        await q(
+          `INSERT INTO produk(nama_produk,deskripsi_produk,harga,stok,status_produk,id_penjual,id_kategori)
+           VALUES($1,$2,$3,$4,$5,$6,$7)`,
+          [b.nama_produk, b.deskripsi_produk || '-', +b.harga, +b.stok, b.status_produk, +b.id_penjual, +b.id_kategori]
+        );
+      }
       return res.status(201).json({ ok: 1 });
     }
 
     if (m === 'PUT' && p === 'produk') {
       admin();
+      const pid = parseInt(id, 10);
+      if (!pid) return res.status(400).json({ error: 'ID produk tidak valid' });
       await q(
         `UPDATE produk SET harga=$1,stok=$2,status_produk=$3 WHERE id_produk=$4`,
-        [+b.harga, +b.stok, b.status_produk, +id]
+        [+b.harga, +b.stok, b.status_produk, pid]
       );
       return res.status(200).json({ ok: 1 });
     }
@@ -99,7 +131,9 @@ module.exports = async (req, res) => {
 
     if (m === 'PUT' && p === 'pesanan') {
       admin();
-      await q(`UPDATE pesanan SET status_pesanan=$1 WHERE id_pesanan=$2`, [b.status, +id]);
+      const oid = parseInt(id, 10);
+      if (!oid || !b.status) return res.status(400).json({ error: 'ID pesanan atau status tidak valid' });
+      await q(`UPDATE pesanan SET status_pesanan=$1 WHERE id_pesanan=$2`, [String(b.status), oid]);
       return res.status(200).json({ ok: 1 });
     }
 
