@@ -35,14 +35,30 @@ async function ensureGambarCol() {
 
 function parseRoute(req) {
   const qs = req.query || {};
-  const fromQuery = typeof qs.route === 'string' ? qs.route : Array.isArray(qs.route) ? qs.route.join('/') : '';
-  const rawPath = (req.url || '').split('?')[0];
-  let clean = rawPath.replace(/^\/api\/?/, '').replace(/\/$/, '');
-  if ((!clean || clean === '[...route]') && fromQuery) {
-    clean = fromQuery.replace(/^\/+|\/+$/g, '');
+  const candidates = [
+    typeof qs.route === 'string' ? qs.route : Array.isArray(qs.route) ? qs.route.join('/') : '',
+    req.headers && req.headers['x-matched-path'],
+    req.headers && req.headers['x-now-route-matches'],
+    req.url
+  ];
+
+  for (const raw of candidates) {
+    if (!raw || typeof raw !== 'string') continue;
+    const pathOnly = raw.split('?')[0];
+    const clean = pathOnly
+      .replace(/^\/api\/?/, '')
+      .replace(/^api\/?/, '')
+      .replace(/^\[?\.\.\.route\]?\/?/, '')
+      .replace(/\/$/, '');
+    const parts = clean.split('/').filter(Boolean);
+    if (parts.length && ['meta', 'produk', 'pesanan', 'rekap'].includes(parts[0])) {
+      return { p: parts[0], id: parts[1] || '' };
+    }
   }
-  const parts = clean.split('/').filter(Boolean);
-  return { p: parts[0] || '', id: parts[1] || '' };
+
+  const fallback = (req.url || '').split('?')[0].replace(/^\/api\/?/, '').replace(/\/$/, '');
+  const fParts = fallback.split('/').filter(Boolean);
+  return { p: fParts[0] || '', id: fParts[1] || '' };
 }
 
 module.exports = async (req, res) => {
