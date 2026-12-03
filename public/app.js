@@ -1,10 +1,37 @@
 const $ = s => document.querySelector(s), rp = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
 const EM = ['', '☕', '🍤', '🍿', '🍰', '🍛'], LOK = ['Kantin FST', 'Depan Perpustakaan', 'Lobi Fakultas', 'Gerbang Kampus 3'];
 const STS = ['Menunggu', 'Dibayar', 'Diambil', 'Batal'];
-let P = [], M = { kategori: [], penjual: [] }, cart = {}, key = sessionStorage.k || '', tab = 'katalog', F = { q: '', k: '', j: '' };
+let P = [], M = { kategori: [], penjual: [] }, cart = {}, key = sessionStorage.k || '', tab = 'katalog', F = { q: '', k: '', j: '' }, newImg = '';
 
 const slug = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const fotoProduk = p => p.gambar || `/images/${slug(p.nama_produk)}.jpg`;
+const fotoProduk = p => (p.gambar && p.gambar.trim()) ? p.gambar.trim() : `/images/${slug(p.nama_produk)}.jpg`;
+
+function readCompressedImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 640;
+        let { width: w, height: h } = img;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = () => reject(new Error('Gagal membaca file gambar'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('Gagal membuka file'));
+    reader.readAsDataURL(file);
+  });
+}
 
 async function api(u, o = {}) {
   const [base, qs] = u.split('?');
@@ -51,7 +78,7 @@ function grid() {
     const em = EM[p.id_kategori] || '🍽️';
     return `<article class="card">
       <div class="thumb">
-        <img src="${fotoProduk(p)}" alt="${p.nama_produk}" loading="lazy" onerror="this.outerHTML='<span class=\'em\'>${em}</span>'">
+        <img src="${fotoProduk(p)}" alt="${p.nama_produk}" loading="lazy" onerror="this.outerHTML='<span class=\\'em\\'>${em}</span>'">
         <span class="tag ${out ? 'habis' : po ? 'po' : ''}">${out ? 'Habis' : po ? 'Pre-order' : 'Tersedia'}</span>
       </div>
       <h3>${p.nama_produk}</h3>
@@ -102,18 +129,73 @@ const dashboard = () => tryDo(async () => { const d = await api('rekap'), tot = 
   requestAnimationFrame(() => document.querySelectorAll('[data-w]').forEach(e => e.style.width = e.dataset.w + '%')); });
 
 /* FITUR 5: Kelola produk, stok, & status pesanan (admin) */
-const kelola = () => tryDo(async () => { const o = await api('pesanan');
+const kelola = () => tryDo(async () => {
+  newImg = '';
+  const o = await api('pesanan');
   $('#view').innerHTML = `<h2>Kelola produk & stok</h2><div class="wrap"><table class="tbl"><tr><th>Produk</th><th>Harga</th><th>Stok</th><th>Status</th><th></th></tr>${P.map(p => `<tr><td>${p.nama_produk}</td>
-  <td><input id="h${p.id_produk}" type="number" value="${p.harga}"></td><td><input id="s${p.id_produk}" type="number" value="${p.stok}"></td>
-  <td><select id="t${p.id_produk}">${['Tersedia', 'Pre-order', 'Habis'].map(s => `<option ${s === p.status_produk ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td><button onclick="simpan(${p.id_produk})">Simpan</button></td></tr>`).join('')}</table></div>
-  <h3 style="margin:1rem 0 .5rem">Tambah produk</h3><div class="form"><input id="an" placeholder="Nama produk"><input id="ad" placeholder="Deskripsi"><input id="ah" type="number" placeholder="Harga"><input id="as" type="number" placeholder="Stok/kuota">
+  <td><input id="h${p.id_produk}" type="number" value="${Math.round(Number(p.harga) || 0)}"></td><td><input id="s${p.id_produk}" type="number" value="${Math.round(Number(p.stok) || 0)}"></td>
+  <td><select id="t${p.id_produk}">${['Tersedia', 'Pre-order', 'Habis'].map(s => `<option ${s === p.status_produk ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td><button type="button" onclick="simpan(${p.id_produk})">Simpan</button></td></tr>`).join('')}</table></div>
+  <h3 style="margin:1rem 0 .5rem">Tambah produk</h3>
+  <div class="form"><input id="an" placeholder="Nama produk"><input id="ad" placeholder="Deskripsi"><input id="ah" type="number" placeholder="Harga"><input id="as" type="number" placeholder="Stok/kuota">
   <select id="ap"><option>Tersedia</option><option>Pre-order</option></select><select id="aj">${M.penjual.map(x => `<option value="${x.id_penjual}">${x.nama_penjual}</option>`).join('')}</select>
-  <select id="ak">${M.kategori.map(k => `<option value="${k.id_kategori}">${k.nama_kategori}</option>`).join('')}</select><button onclick="tambah()">Tambah produk</button></div>
+  <select id="ak">${M.kategori.map(k => `<option value="${k.id_kategori}">${k.nama_kategori}</option>`).join('')}</select>
+  <input id="ag" placeholder="Path/URL foto (misal /images/kopi.jpg)"></div>
+  <div class="upload-box">
+    <small><b>Upload / drag file foto produk:</b></small>
+    <input id="af" type="file" accept="image/*">
+    <div id="aprev" style="display:none;align-items:center;gap:.6rem"><img id="aimg" alt="Preview foto" style="width:72px;height:54px;object-fit:cover;border-radius:8px"><button type="button" class="ghost" id="aclear">Hapus foto</button></div>
+  </div>
+  <div style="margin-top:.7rem"><button type="button" onclick="tambah()">Tambah produk</button></div>
   <h2 style="margin-top:1.5rem">Status pesanan</h2><div class="wrap"><table class="tbl"><tr><th>#</th><th>Pembeli</th><th>Item</th><th>Total</th><th>Status</th></tr>${o.map(x => `<tr><td>${x.id}</td><td>${x.nama}</td><td>${x.item}</td><td>${rp(x.total)}</td>
-  <td><select onchange="ubah(${x.id},this.value)">${STS.map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`; });
-const simpan = id => tryDo(async () => { await api('produk/' + id, { method: 'PUT', body: { harga: $('#h' + id).value, stok: $('#s' + id).value, status_produk: $('#t' + id).value } }); await load(); toast('Produk disimpan'); });
-const tambah = () => tryDo(async () => { await api('produk', { method: 'POST', body: { nama_produk: $('#an').value, deskripsi_produk: $('#ad').value, harga: $('#ah').value, stok: $('#as').value, status_produk: $('#ap').value, id_penjual: $('#aj').value, id_kategori: $('#ak').value } }); await load(); toast('Produk ditambahkan'); kelola(); });
-const ubah = (id, status) => tryDo(async () => { await api('pesanan/' + id, { method: 'PUT', body: { status } }); toast('Status pesanan #' + id + ' jadi ' + status); });
+  <td><select onchange="ubah(${x.id},this.value)">${STS.map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`;
+
+  $('#af').onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    tryDo(async () => {
+      newImg = await readCompressedImage(file);
+      $('#ag').value = '';
+      $('#aimg').src = newImg;
+      $('#aprev').style.display = 'flex';
+      toast('Foto siap disimpan bersama produk');
+    });
+  };
+  $('#aclear').onclick = () => {
+    newImg = '';
+    $('#af').value = '';
+    $('#ag').value = '';
+    $('#aprev').style.display = 'none';
+  };
+});
+const simpan = id => tryDo(async () => {
+  const pid = parseInt(id, 10);
+  const harga = Number($('#h' + id).value);
+  const stok = parseInt($('#s' + id).value, 10);
+  const status_produk = $('#t' + id).value;
+  if (!pid || Number.isNaN(harga) || Number.isNaN(stok)) throw new Error('Harga dan stok wajib angka valid');
+  await api('produk/' + pid, { method: 'PUT', body: { harga, stok, status_produk } });
+  await load();
+  toast('Produk disimpan');
+});
+const tambah = () => tryDo(async () => {
+  const nama_produk = ($('#an').value || '').trim();
+  const deskripsi_produk = ($('#ad').value || '').trim() || '-';
+  const harga = Number($('#ah').value);
+  const stok = parseInt($('#as').value, 10);
+  if (!nama_produk || Number.isNaN(harga) || Number.isNaN(stok)) throw new Error('Nama, harga, dan stok wajib diisi');
+  const gambar = newImg || ($('#ag').value || '').trim() || null;
+  await api('produk', { method: 'POST', body: { nama_produk, deskripsi_produk, harga, stok, status_produk: $('#ap').value, id_penjual: parseInt($('#aj').value, 10), id_kategori: parseInt($('#ak').value, 10), gambar } });
+  newImg = '';
+  await load();
+  toast('Produk ditambahkan');
+  kelola();
+});
+const ubah = (id, status) => tryDo(async () => {
+  const oid = parseInt(id, 10);
+  if (!oid || !status) throw new Error('ID pesanan atau status tidak valid');
+  await api('pesanan/' + oid, { method: 'PUT', body: { status } });
+  toast('Status pesanan #' + oid + ' jadi ' + status);
+});
 
 const load = async () => { [P, M] = await Promise.all([api('produk'), api('meta')]); };
 tryDo(async () => { await load(); $('#belt').textContent = (P.map(p => p.nama_produk).join('  •  ') + '  •  ').repeat(2); go('katalog'); });
